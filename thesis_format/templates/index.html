@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>论文智能格式化系统</title>
+    <style>
+        :root {
+            --bg: #f7f1e7;
+            --panel: rgba(255, 250, 242, 0.94);
+            --paper: #fffdf8;
+            --ink: #1f2933;
+            --muted: #6b7280;
+            --accent: #b45309;
+            --accent-strong: #7c2d12;
+            --line: rgba(124, 45, 18, 0.12);
+            --shadow: 0 20px 60px rgba(69, 35, 10, 0.12);
+            --radius: 20px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Microsoft YaHei", "Segoe UI Variable", sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at top right, rgba(180, 83, 9, 0.16), transparent 30%),
+                linear-gradient(135deg, #f9f4eb 0%, #f4ecde 45%, #efe3d0 100%);
+            min-height: 100vh;
+        }
+
+        .page {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 36px 20px 56px;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 24px;
+            align-items: stretch;
+            margin-bottom: 24px;
+        }
+
+        .hero-panel,
+        .status-panel,
+        .config-card,
+        .upload-panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(10px);
+        }
+
+        .hero-panel {
+            padding: 28px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-panel::after {
+            content: "";
+            position: absolute;
+            inset: auto -40px -60px auto;
+            width: 180px;
+            height: 180px;
+            background: radial-gradient(circle, rgba(180, 83, 9, 0.14), transparent 68%);
+        }
+
+        h1 {
+            margin: 0 0 12px;
+            font-family: "STZhongsong", "SimSun", serif;
+            font-size: 34px;
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            margin: 0;
+            line-height: 1.7;
+            color: var(--muted);
+            max-width: 720px;
+        }
+
+        .hero-meta {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(180, 83, 9, 0.08);
+            color: var(--accent-strong);
+            font-size: 14px;
+        }
+
+        .status-panel {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .status-title {
+            margin: 0 0 10px;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .status-box {
+            background: var(--paper);
+            border-radius: 16px;
+            border: 1px dashed var(--line);
+            padding: 16px;
+            min-height: 132px;
+        }
+
+        .status-box p {
+            margin: 0;
+            line-height: 1.7;
+            color: var(--muted);
+        }
+
+        .summary {
+            margin-top: 14px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .summary span {
+            background: rgba(31, 41, 51, 0.06);
+            color: var(--ink);
+            border-radius: 999px;
+            padding: 6px 10px;
+            font-size: 13px;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 24px;
+        }
+
+        .upload-panel {
+            padding: 24px;
+            position: sticky;
+            top: 18px;
+            align-self: start;
+        }
+
+        .upload-panel h2,
+        .config-header h2 {
+            margin: 0 0 8px;
+            font-size: 22px;
+        }
+
+        .hint {
+            margin: 0 0 18px;
+            color: var(--muted);
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .field label {
+            font-size: 14px;
+            color: var(--accent-strong);
+            font-weight: 700;
+        }
+
+        input[type="file"],
+        select {
+            width: 100%;
+            border: 1px solid rgba(31, 41, 51, 0.12);
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 14px;
+            background: white;
+            color: var(--ink);
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        button,
+        .download-link {
+            border: none;
+            border-radius: 14px;
+            padding: 12px 18px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+            text-decoration: none;
+        }
+
+        button:hover,
+        .download-link:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 24px rgba(31, 41, 51, 0.12);
+        }
+
+        .primary {
+            background: linear-gradient(135deg, #b45309, #92400e);
+            color: white;
+        }
+
+        .secondary {
+            background: rgba(31, 41, 51, 0.08);
+            color: var(--ink);
+        }
+
+        .download-link {
+            display: none;
+            background: rgba(22, 101, 52, 0.12);
+            color: #166534;
+        }
+
+        .config-area {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .config-header {
+            padding: 4px 4px 0;
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+            gap: 18px;
+        }
+
+        .config-card {
+            padding: 20px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 250, 242, 0.92));
+        }
+
+        .config-card h3 {
+            margin: 0 0 6px;
+            font-size: 18px;
+        }
+
+        .config-card p {
+            margin: 0 0 16px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 42px;
+            padding: 8px 12px;
+            border: 1px solid rgba(31, 41, 51, 0.08);
+            border-radius: 12px;
+            background: white;
+        }
+
+        .toggle input {
+            width: 18px;
+            height: 18px;
+        }
+
+        .footer-note {
+            margin-top: 18px;
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        @media (max-width: 980px) {
+            .hero,
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+
+            .upload-panel {
+                position: static;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <section class="hero">
+            <div class="hero-panel">
+                <h1>论文智能格式化系统</h1>
+                <p class="subtitle">
+                    上传论文 `.docx`，用可视化面板自定义标题、正文、图注、表注和参考文献格式，
+                    后端自动完成文档解析、结构识别和批量排版，输出新的规范论文文档。
+                </p>
+                <div class="hero-meta">
+                    <span class="tag">Flask + python-docx</span>
+                    <span class="tag">{{ "豆包 AI 已就绪" if ai_status.ready else ai_status.message }}</span>
+                    <span class="tag">动态 JSON 格式映射</span>
+                </div>
+            </div>
+            <aside class="status-panel">
+                <div>
+                    <p class="status-title">处理状态</p>
+                    <div class="status-box" id="statusBox">
+                        <p>系统已就绪。{{ ai_status.message }}</p>
+                        <p style="margin-top: 10px;">当前 Python：{{ ai_status.python_executable }}</p>
+                        <p style="margin-top: 10px;">日志文件：{{ log_file_path }}</p>
+                    </div>
+                    <div class="summary" id="summaryBox"></div>
+                </div>
+                <a class="download-link" id="downloadLink" href="#" download>下载格式化结果</a>
+            </aside>
+        </section>
+
+        <section class="workspace">
+            <aside class="upload-panel">
+                <h2>上传与执行</h2>
+                <p class="hint">建议先在项目目录下创建 `.env` 并填入豆包 API 配置；如果暂时没有密钥，也可以直接体验本地启发式分类流程。</p>
+
+                <form id="formatForm">
+                    <div class="field">
+                        <label for="fileInput">论文文件</label>
+                        <input id="fileInput" name="file" type="file" accept=".docx" required>
+                    </div>
+
+                    <div class="actions">
+                        <button class="primary" id="submitBtn" type="submit">开始格式化</button>
+                        <button class="secondary" id="resetBtn" type="button">恢复默认配置</button>
+                    </div>
+                </form>
+
+                <p class="footer-note">
+                    提示：系统会保留图片和表格原位置，只对可识别的标题、正文、摘要、关键词、图注、表注和参考文献应用格式规则。
+                    <br>
+                    日志文件：{{ log_file_path }}
+                </p>
+            </aside>
+
+            <div class="config-area">
+                <div class="config-header">
+                    <h2>可视化格式配置</h2>
+                    <p class="hint">所有配置都会转成 JSON 一并提交后端。你不需要改 Python 代码，就可以切换学校或课程要求对应的论文格式。</p>
+                </div>
+                <div class="config-grid" id="configGrid"></div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const defaultConfig = {{ default_config | tojson }};
+        const formatOptions = {{ format_options | tojson }};
+        const blockLabels = {{ block_labels | tojson }};
+        const blockOrder = {{ block_order | tojson }};
+
+        const configGrid = document.getElementById("configGrid");
+        const statusBox = document.getElementById("statusBox");
+        const summaryBox = document.getElementById("summaryBox");
+        const downloadLink = document.getElementById("downloadLink");
+        const formatForm = document.getElementById("formatForm");
+        const submitBtn = document.getElementById("submitBtn");
+        const resetBtn = document.getElementById("resetBtn");
+
+        const fieldLabels = {
+            font: "中文字体",
+            english_font: "英文字体",
+            size: "字号",
+            bold: "加粗",
+            align: "对齐方式",
+            line_height: "行距",
+            indent: "首行缩进",
+            space_after: "段后间距",
+            hanging_indent: "悬挂缩进"
+        };
+
+        const blockDescriptions = {
+            title: "论文总标题，通常位于首页顶部。",
+            heading1: "章节级标题，建议视觉最强。",
+            heading2: "小节级标题，用于一级标题下分层。",
+            heading3: "三级标题，用于更细的结构展开。",
+            paragraph: "普通正文段落，通常要求两端对齐与首行缩进。",
+            abstract: "摘要内容，可独立设置中英文字体与行距。",
+            keywords: "关键词行，一般不需要首行缩进。",
+            table_caption: "表格标题段落，常见为居中或置于表格上方。",
+            image_caption: "图片图注段落，常见为居中或置于图片下方。",
+            reference: "参考文献列表，支持悬挂缩进。"
+        };
+
+        function cloneConfig(config) {
+            return JSON.parse(JSON.stringify(config));
+        }
+
+        function buildConfigCards(config) {
+            configGrid.innerHTML = "";
+
+            blockOrder.forEach((blockKey) => {
+                const card = document.createElement("section");
+                card.className = "config-card";
+                card.dataset.block = blockKey;
+
+                const title = document.createElement("h3");
+                title.textContent = blockLabels[blockKey];
+                card.appendChild(title);
+
+                const desc = document.createElement("p");
+                desc.textContent = blockDescriptions[blockKey] || "";
+                card.appendChild(desc);
+
+                Object.entries(config[blockKey]).forEach(([fieldKey, value]) => {
+                    card.appendChild(createField(blockKey, fieldKey, value));
+                });
+
+                configGrid.appendChild(card);
+            });
+        }
+
+        function createField(blockKey, fieldKey, value) {
+            const wrapper = document.createElement("div");
+            wrapper.className = "field";
+
+            const label = document.createElement("label");
+            label.textContent = fieldLabels[fieldKey] || fieldKey;
+            wrapper.appendChild(label);
+
+            if (typeof value === "boolean") {
+                const toggle = document.createElement("label");
+                toggle.className = "toggle";
+
+                const input = document.createElement("input");
+                input.type = "checkbox";
+                input.checked = value;
+                input.dataset.block = blockKey;
+                input.dataset.field = fieldKey;
+
+                const text = document.createElement("span");
+                text.textContent = value ? "已开启" : "已关闭";
+
+                input.addEventListener("change", () => {
+                    text.textContent = input.checked ? "已开启" : "已关闭";
+                });
+
+                toggle.appendChild(input);
+                toggle.appendChild(text);
+                wrapper.appendChild(toggle);
+                return wrapper;
+            }
+
+            const select = document.createElement("select");
+            select.dataset.block = blockKey;
+            select.dataset.field = fieldKey;
+
+            const options = formatOptions[fieldKey] || [];
+            options.forEach((optionValue) => {
+                const option = document.createElement("option");
+                option.value = optionValue;
+                option.textContent = optionValue;
+                if (String(optionValue) === String(value)) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            });
+
+            wrapper.appendChild(select);
+            return wrapper;
+        }
+
+        function collectConfig() {
+            const config = cloneConfig(defaultConfig);
+            const controls = configGrid.querySelectorAll("[data-block][data-field]");
+
+            controls.forEach((control) => {
+                const { block, field } = control.dataset;
+                if (control.type === "checkbox") {
+                    config[block][field] = control.checked;
+                } else if (field === "line_height") {
+                    config[block][field] = parseFloat(control.value);
+                } else if (field === "indent") {
+                    config[block][field] = parseInt(control.value, 10);
+                } else {
+                    config[block][field] = control.value;
+                }
+            });
+
+            return config;
+        }
+
+        function renderSummary(stats = {}) {
+            summaryBox.innerHTML = "";
+            Object.entries(stats).forEach(([key, value]) => {
+                const item = document.createElement("span");
+                item.textContent = `${blockLabels[key] || key}：${value}`;
+                summaryBox.appendChild(item);
+            });
+        }
+
+        function setStatus(message, extra = []) {
+            statusBox.innerHTML = "";
+            const paragraph = document.createElement("p");
+            paragraph.textContent = message;
+            statusBox.appendChild(paragraph);
+
+            extra.forEach((text) => {
+                const detail = document.createElement("p");
+                detail.style.marginTop = "10px";
+                detail.textContent = text;
+                statusBox.appendChild(detail);
+            });
+        }
+
+        formatForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const fileInput = document.getElementById("fileInput");
+            if (!fileInput.files.length) {
+                setStatus("请先选择一个 .docx 文件。");
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "处理中...";
+            downloadLink.style.display = "none";
+            renderSummary({});
+            setStatus("正在解析文档、分析结构并应用格式规则，请稍候。");
+
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+            formData.append("format_config", JSON.stringify(collectConfig()));
+
+            try {
+                const response = await fetch("/api/format", {
+                    method: "POST",
+                    body: formData
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || "服务器处理失败。");
+                }
+
+                const modeText = result.analysis_mode === "ai"
+                    ? "分析方式：豆包 AI"
+                    : "分析方式：本地启发式";
+                const detailText = result.analysis_detail || "未返回额外诊断信息。";
+
+                setStatus("文档已完成格式化。", [
+                    `识别标题：${result.document_title}`,
+                    modeText,
+                    `总块数：${result.total_block}`,
+                    detailText
+                ]);
+                renderSummary(result.block_statistics);
+                downloadLink.href = result.download_url;
+                downloadLink.style.display = "inline-flex";
+            } catch (error) {
+                setStatus(`处理失败：${error.message}`);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "开始格式化";
+            }
+        });
+
+        resetBtn.addEventListener("click", () => {
+            buildConfigCards(cloneConfig(defaultConfig));
+            setStatus("配置已恢复为默认值。");
+            renderSummary({});
+            downloadLink.style.display = "none";
+        });
+
+        buildConfigCards(cloneConfig(defaultConfig));
+    </script>
+</body>
+</html>
